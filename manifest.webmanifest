@@ -1,0 +1,19 @@
+{
+  "name": "Spoor — jouw persoonlijke tijdlijn",
+  "short_name": "Spoor",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f7f7f2",
+  "theme_color": "#172b25",
+  "lang": "nl",
+  "description": "Bewaar plekken, foto's en herinneringen.",
+  "icons": [
+    {
+      "src": "icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

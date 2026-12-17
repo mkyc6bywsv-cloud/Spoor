@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#172b25">
+  <meta name="description" content="Spoor — jouw persoonlijke tijdlijn van plekken, foto's en herinneringen.">
+  <title>Spoor — jouw leven, in kaart gebracht</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon.svg">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="Spoor start">
+        <span class="brand-mark">s</span><span>Spoor</span>
+      </a>
+      <div class="top-actions">
+        <button class="icon-btn" id="installBtn" hidden aria-label="Installeer Spoor">＋</button>
+        <button class="avatar" id="privacyBtn" aria-label="Privacy en instellingen">●</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="welcome">
+        <div class="eyebrow" id="todayLabel">JOUW PERSOONLIJKE TIJDLIJN</div>
+        <h1>Het leven laat<br><em>sporen</em> na.</h1>
+        <p>Bewaar de plekken, momenten en kleine dingen die je later wilt terugvinden.</p>
+        <button class="primary-btn" id="newEntryBtn"><span>＋</span> Nieuwe herinnering</button>
+      </section>
+
+      <section class="stats-grid" aria-label="Overzicht">
+        <article class="stat-card"><span class="stat-icon">✳</span><strong id="statEntries">0</strong><small>Herinneringen</small></article>
+        <article class="stat-card"><span class="stat-icon">⌖</span><strong id="statPlaces">0</strong><small>Plekken</small></article>
+        <article class="stat-card"><span class="stat-icon">▧</span><strong id="statPhotos">0</strong><small>Foto's</small></article>
+      </section>
+
+      <nav class="tabs" aria-label="Hoofdnavigatie">
+        <button class="tab active" data-tab="timeline">Tijdlijn</button>
+        <button class="tab" data-tab="places">Plekken</button>
+        <button class="tab" data-tab="insights">Inzichten</button>
+      </nav>
+
+      <section class="panel active" id="timelinePanel">
+        <div class="section-head"><div><div class="eyebrow">JOUW VERHAAL</div><h2>Recente momenten</h2></div>
+          <label class="search"><span>⌕</span><input id="searchInput" type="search" placeholder="Zoeken"></label>
+        </div>
+        <div id="timelineList" class="timeline-list"></div>
+        <div id="emptyState" class="empty-state"><div class="empty-art">✳</div><h3>Hier begint jouw verhaal</h3><p>Voeg je eerste herinnering toe. Een bijzondere dag, een fijne plek of gewoon iets dat je niet wilt vergeten.</p><button class="secondary-btn" id="emptyAddBtn">Bewaar je eerste moment</button></div>
+      </section>
+
+      <section class="panel" id="placesPanel">
+        <div class="section-head"><div><div class="eyebrow">WAAR JE BENT GEWEEST</div><h2>Jouw plekken</h2></div></div>
+        <div class="map-card">
+          <div class="map-pattern"><span>⌖</span><span class="map-line"></span><span class="map-dot"></span></div>
+          <div><strong>Jouw wereld, stap voor stap</strong><p>Locaties die je zelf aan herinneringen toevoegt verschijnen hier.</p></div>
+        </div>
+        <div id="placesList" class="places-list"></div>
+      </section>
+
+      <section class="panel" id="insightsPanel">
+        <div class="eyebrow">KLEINE TERUGBLIK</div><h2>Jouw inzichten</h2>
+        <div class="insight-feature"><div class="eyebrow">JOUW SPOOR TOT NU TOE</div><h3 id="insightHeadline">Alles begint met één moment.</h3><p id="insightText">Bewaar herinneringen en Spoor laat je zien hoe jouw verhaal groeit.</p></div>
+        <div class="insight-grid">
+          <article class="insight-card"><span>Meest actieve maand</span><strong id="topMonth">—</strong></article>
+          <article class="insight-card"><span>Laatste herinnering</span><strong id="lastDate">—</strong></article>
+        </div>
+        <div class="data-card"><h3>Jouw gegevens</h3><p>Je herinneringen blijven standaard op dit apparaat. Maak af en toe een reservekopie.</p><div class="button-row"><button class="secondary-btn" id="exportBtn">Exporteer gegevens</button><button class="text-btn" id="importBtn">Importeer back-up</button><input type="file" id="importFile" accept="application/json" hidden></div></div>
+      </section>
+    </main>
+
+    <footer><span class="footer-mark">s</span><span>Jouw leven. Jouw verhaal. Jouw Spoor.</span></footer>
+  </div>
+
+  <dialog id="entryDialog">
+    <form method="dialog" id="entryForm">
+      <div class="dialog-head"><div><div class="eyebrow">EEN MOMENT BEWAREN</div><h2 id="formTitle">Nieuwe herinnering</h2></div><button class="close-btn" value="cancel" aria-label="Sluiten">×</button></div>
+      <input type="hidden" id="entryId">
+      <label class="field">Titel<input id="entryTitle" maxlength="90" placeholder="Waar wil je aan terugdenken?" required></label>
+      <div class="field-row"><label class="field">Datum<input id="entryDate" type="date" required></label><label class="field">Categorie<select id="entryMood"><option>Moment</option><option>Reis</option><option>Familie</option><option>Vrienden</option><option>Natuur</option><option>Dagelijks</option></select></label></div>
+      <label class="field">Plek <input id="entryPlace" maxlength="100" placeholder="Bijv. Amsterdam, strand, thuis"></label>
+      <label class="field">Verhaal<textarea id="entryText" rows="4" maxlength="3000" placeholder="Wat maakte dit moment bijzonder?"></textarea></label>
+      <label class="field upload-field">Foto toevoegen <input id="entryPhoto" type="file" accept="image/*"><small>Foto's worden lokaal op dit apparaat bewaard. Grote foto's kunnen opslagruimte innemen.</small></label>
+      <div id="photoPreview" class="photo-preview"></div>
+      <div class="dialog-actions"><button type="button" class="text-btn danger" id="deleteEntryBtn" hidden>Verwijderen</button><span></span><button type="button" class="secondary-btn" id="cancelEntryBtn">Annuleren</button><button type="submit" class="primary-btn">Bewaren</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="privacyDialog">
+    <form method="dialog">
+      <div class="dialog-head"><div><div class="eyebrow">JOUW GEGEVENS</div><h2>Privacy & instellingen</h2></div><button class="close-btn" value="cancel">×</button></div>
+      <div class="privacy-note"><span>◆</span><div><strong>Privé op dit apparaat</strong><p>Spoor bewaart je invoer in de lokale browseropslag. Er wordt geen account of eigen Spoor-server gebruikt.</p></div></div>
+      <div class="privacy-note"><span>↗</span><div><strong>Locatie is optioneel</strong><p>Spoor volgt je niet op de achtergrond. Je kunt zelf een plaatsnaam invullen; GPS-toegang is niet nodig.</p></div></div>
+      <div class="privacy-note"><span>⇩</span><div><strong>Maak een back-up</strong><p>Gebruik Exporteren bij Inzichten om je gegevens zelf te bewaren. Bewaar het back-upbestand veilig.</p></div></div>
+      <button class="secondary-btn full" value="cancel">Sluiten</button>
+    </form>
+  </dialog>
+
+  <nav class="mobile-nav">
+    <button class="mobile-tab active" data-tab="timeline"><span>⌂</span>Tijdlijn</button>
+    <button class="mobile-tab" data-tab="places"><span>⌖</span>Plekken</button>
+    <button class="mobile-tab" data-tab="insights"><span>✧</span>Inzichten</button>
+  </nav>
+  <script src="app.js"></script>
+</body>
+</html>
