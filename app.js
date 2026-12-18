@@ -1,51 +1,44 @@
-const STORE='spoor.entries.v1';
-let entries=loadEntries(), currentPhoto=null, deferredInstall=null;
+const KEY='spoor.data.v2', OLD='spoor.entries.v1', PREF='spoor.settings.v1';
 const $=id=>document.getElementById(id);
-function loadEntries(){try{return JSON.parse(localStorage.getItem(STORE)||'[]')}catch{return []}}
-function save(){try{localStorage.setItem(STORE,JSON.stringify(entries));render()}catch(e){alert('Opslaan lukte niet. Mogelijk is de browseropslag vol. Exporteer je gegevens of verwijder een grote foto.');}}
-function fmt(d){if(!d)return '';return new Date(d+'T12:00:00').toLocaleDateString('nl-NL',{day:'numeric',month:'long',year:'numeric'})}
+const types={appointment:'Afspraak',task:'Taak of plan',note:'Notitie',person:'Persoon',memory:'Herinnering',goal:'Doel of gewoonte',health:'Gezondheid',trip:'Reis of plek'};
+let data=loadData(),settings=loadSettings(),filter='all';
+function loadData(){try{let v=JSON.parse(localStorage.getItem(KEY));if(v&&Array.isArray(v.items))return v.items;let old=JSON.parse(localStorage.getItem(OLD)||'[]');return old.map(e=>({...e,type:'memory',details:e.text||'',status:'done',time:'',person:''}))}catch{return []}}
+function loadSettings(){try{return {remindersEnabled:false,defaultReminder:'60',theme:'system',...JSON.parse(localStorage.getItem(PREF)||'{}')}}catch{return {remindersEnabled:false,defaultReminder:'60',theme:'system'}}}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify({version:2,items:data}));localStorage.setItem(PREF,JSON.stringify(settings));render()}catch{alert('Opslaan is niet gelukt. Mogelijk is de browseropslag vol. Exporteer eerst een back-up en probeer het opnieuw.')}}
 function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function fmt(d){if(!d)return 'Geen datum';let x=new Date(d+'T12:00:00');return x.toLocaleDateString('nl-NL',{day:'numeric',month:'short',year:'numeric'})}
+function icon(t){return ({appointment:'▦',task:'✓',note:'✎',person:'♙',memory:'♡',goal:'◎',health:'＋',trip:'⌖'})[t]||'•'}
+function card(x){let meta=[fmt(x.date),x.time,x.place].filter(Boolean).join(' · ');return `<article class="item-card" data-id="${esc(x.id)}"><button class="item-main" data-edit="${esc(x.id)}"><span class="item-icon">${icon(x.type)}</span><span class="item-copy"><small>${esc(types[x.type]||'Item')} · ${esc(meta)}</small><b>${esc(x.title)}</b><span>${esc((x.details||'').slice(0,120))}</span>${x.person?`<small>Met: ${esc(x.person)}</small>`:''}</span><span class="chevron">›</span></button>${x.type==='task'?`<button class="check-task" data-done="${esc(x.id)}" aria-label="Taak afvinken">${x.status==='done'?'✓':'○'}</button>`:''}</article>`}
+function sorted(items){return [...items].sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999')||(a.time||'').localeCompare(b.time||''))}
 function render(){
- const q=$('searchInput').value.toLowerCase();
- const sorted=[...entries].sort((a,b)=>b.date.localeCompare(a.date));
- const shown=sorted.filter(e=>[e.title,e.text,e.place,e.mood].join(' ').toLowerCase().includes(q));
- $('timelineList').innerHTML=shown.map(e=>`<article class="entry-card"><div class="entry-thumb">${e.photo?`<img src="${e.photo}" alt="">`:'✳'}</div><div class="entry-content"><button class="entry-open" data-edit="${e.id}"><div class="entry-meta">${fmt(e.date)} · ${esc(e.mood)}</div><h3>${esc(e.title)}</h3><p>${esc((e.text||'').slice(0,105))}${(e.text||'').length>105?'…':''}</p>${e.place?`<div class="entry-place">⌖ ${esc(e.place)}</div>`:''}</button></div></article>`).join('');
- $('emptyState').style.display=entries.length?'none':'block';
- $('timelineList').style.display=entries.length?'flex':'none';
- $('statEntries').textContent=entries.length;
- $('statPlaces').textContent=new Set(entries.map(e=>e.place.trim().toLowerCase()).filter(Boolean)).size;
- $('statPhotos').textContent=entries.filter(e=>e.photo).length;
- const places={};entries.forEach(e=>{if(e.place){const k=e.place.trim();places[k]=(places[k]||0)+1}});
- $('placesList').innerHTML=Object.entries(places).sort((a,b)=>b[1]-a[1]).map(([p,n])=>`<div class="place-item"><strong>⌖ ${esc(p)}</strong><small>${n} ${n===1?'herinnering':'herinneringen'}</small></div>`).join('')||'<p class="empty-state" style="display:block">Je plekken verschijnen hier zodra je een herinnering met een locatie bewaart.</p>';
- const months={};entries.forEach(e=>{const k=e.date.slice(0,7);months[k]=(months[k]||0)+1});
- const top=Object.entries(months).sort((a,b)=>b[1]-a[1])[0];
- $('topMonth').textContent=top?new Date(top[0]+'-02').toLocaleDateString('nl-NL',{month:'long',year:'numeric'}):'—';
- $('lastDate').textContent=sorted[0]?fmt(sorted[0].date):'—';
- $('insightHeadline').textContent=entries.length?`${entries.length} ${entries.length===1?'moment':'momenten'} bewaard.`:'Alles begint met één moment.';
- $('insightText').textContent=entries.length?`Je hebt ${$('statPlaces').textContent} verschillende plekken vastgelegd. Blijf de kleine en grote momenten bewaren.`:'Bewaar herinneringen en Spoor laat je zien hoe jouw verhaal groeit.';
+let today=new Date().toISOString().slice(0,10),upcoming=sorted(data.filter(x=>['appointment','task'].includes(x.type)&&x.status!=='done'&&x.status!=='cancelled'&&(!x.date||x.date>=today))).slice(0,12);
+$('todayList').innerHTML=upcoming.length?upcoming.map(card).join(''):'<div class="empty">Nog niets gepland. Voeg een afspraak of taak toe.</div>';
+let memories=sorted(data.filter(x=>x.type==='memory'||x.type==='trip'||x.type==='note')).reverse().slice(0,4);
+$('recentList').innerHTML=memories.length?memories.map(card).join(''):'<div class="empty">Je herinneringen en notities verschijnen hier.</div>';
+$('agendaList').innerHTML=sorted(data.filter(x=>filter==='all'?['appointment','task'].includes(x.type):x.type===filter)).map(card).join('')||'<div class="empty">Nog niets in je planning.</div>';
+let q=$('search').value.toLowerCase(),all=sorted(data).reverse().filter(x=>[x.title,x.details,x.place,x.person,types[x.type]].join(' ').toLowerCase().includes(q));
+$('allList').innerHTML=all.map(card).join('')||'<div class="empty">Nog geen items opgeslagen.</div>';
+$('countEvents').textContent=data.filter(x=>x.type==='appointment'&&x.status!=='cancelled').length;
+$('countTasks').textContent=data.filter(x=>x.type==='task'&&x.status!=='done').length;
+$('countMemories').textContent=data.filter(x=>x.type==='memory').length;
 }
-function openForm(e){
- $('entryForm').reset();$('entryId').value=e?.id||'';$('formTitle').textContent=e?'Herinnering aanpassen':'Nieuwe herinnering';
- $('entryTitle').value=e?.title||'';$('entryDate').value=e?.date||new Date().toISOString().slice(0,10);
- $('entryMood').value=e?.mood||'Moment';$('entryPlace').value=e?.place||'';$('entryText').value=e?.text||'';
- currentPhoto=e?.photo||null;$('photoPreview').innerHTML=currentPhoto?`<img src="${currentPhoto}" alt="Fotovoorbeeld">`:'';
- $('deleteEntryBtn').hidden=!e;$('entryDialog').showModal();
-}
-$('newEntryBtn').onclick=()=>openForm();$('emptyAddBtn').onclick=()=>openForm();
-$('cancelEntryBtn').onclick=()=>$('entryDialog').close();
-$('entryPhoto').onchange=async ev=>{const f=ev.target.files[0];if(!f)return;if(f.size>4*1024*1024){alert('Kies een foto kleiner dan 4 MB om opslagruimte te besparen.');ev.target.value='';return}currentPhoto=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(f)});$('photoPreview').innerHTML=`<img src="${currentPhoto}" alt="Fotovoorbeeld">`};
-$('entryForm').onsubmit=ev=>{ev.preventDefault();const id=$('entryId').value||crypto.randomUUID();const item={id,title:$('entryTitle').value.trim(),date:$('entryDate').value,mood:$('entryMood').value,place:$('entryPlace').value.trim(),text:$('entryText').value.trim(),photo:currentPhoto};const i=entries.findIndex(x=>x.id===id);if(i>=0)entries[i]=item;else entries.push(item);$('entryDialog').close();save()};
-$('deleteEntryBtn').onclick=()=>{const id=$('entryId').value;if(confirm('Deze herinnering verwijderen?')){entries=entries.filter(e=>e.id!==id);$('entryDialog').close();save()}};
-$('timelineList').onclick=ev=>{const b=ev.target.closest('[data-edit]');if(b)openForm(entries.find(e=>e.id===b.dataset.edit))};
-$('searchInput').oninput=render;
-function switchTab(tab){document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));$(tab+'Panel').classList.add('active');document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));}
-document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
-$('privacyBtn').onclick=()=>$('privacyDialog').showModal();
-$('exportBtn').onclick=()=>{const blob=new Blob([JSON.stringify({app:'Spoor',version:1,exportedAt:new Date().toISOString(),entries},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='spoor-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();URL.revokeObjectURL(a.href)};
+function tab(name){document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));$(name+'Panel').classList.add('active');document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));if(name==='add')return}
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
+document.querySelectorAll('[data-open-add]').forEach(b=>b.onclick=()=>tab('add'));
+document.querySelectorAll('[data-type]').forEach(b=>b.onclick=()=>openItem(null,b.dataset.type));
+function openItem(item,type){let t=item?.type||type;$('itemForm').reset();$('itemId').value=item?.id||'';$('itemType').value=t;$('formTitle').textContent=item?'Aanpassen':types[t];$('formEyebrow').textContent=types[t].toUpperCase();$('title').value=item?.title||'';$('date').value=item?.date||new Date().toISOString().slice(0,10);$('time').value=item?.time||'';$('place').value=item?.place||'';$('person').value=item?.person||'';$('details').value=item?.details||item?.text||'';$('status').value=item?.status||'open';$('reminder').value=item?.reminder??'';$('deleteItem').hidden=!item;$('timeWrap').hidden=!['appointment'].includes(t);$('placeWrap').hidden=!['appointment','memory','trip','health'].includes(t);$('personWrap').hidden=!['appointment','person','memory'].includes(t);$('statusWrap').hidden=!['appointment','task'].includes(t);$('itemDialog').showModal()}
+$('closeDialog').onclick=$('cancelDialog').onclick=()=>$('itemDialog').close();
+$('itemForm').onsubmit=e=>{e.preventDefault();let id=$('itemId').value||crypto.randomUUID(),old=data.find(x=>x.id===id);let item={...old,id,type:$('itemType').value,title:$('title').value.trim(),date:$('date').value,time:$('time').value,place:$('place').value.trim(),person:$('person').value.trim(),details:$('details').value.trim(),status:$('status').value,reminder:$('reminder').value};let i=data.findIndex(x=>x.id===id);if(i>=0)data[i]=item;else data.push(item);$('itemDialog').close();persist()};
+$('deleteItem').onclick=()=>{let id=$('itemId').value;if(confirm('Dit item verwijderen?')){data=data.filter(x=>x.id!==id);$('itemDialog').close();persist()}};
+document.body.addEventListener('click',e=>{let b=e.target.closest('[data-edit]');if(b){let x=data.find(v=>v.id===b.dataset.edit);if(x)openItem(x)}let d=e.target.closest('[data-done]');if(d){let x=data.find(v=>v.id===d.dataset.done);if(x){x.status=x.status==='done'?'open':'done';persist()}}});
+document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{filter=b.dataset.filter;document.querySelectorAll('[data-filter]').forEach(x=>x.classList.toggle('selected',x===b));render()});
+$('search').oninput=render;
+function applySettings(){document.documentElement.dataset.theme=settings.theme;$('remindersEnabled').checked=!!settings.remindersEnabled;$('defaultReminder').value=settings.defaultReminder;$('theme').value=settings.theme}
+$('settingsTop').onclick=()=>tab('settings');$('remindersEnabled').onchange=e=>{settings.remindersEnabled=e.target.checked;persist()};$('defaultReminder').onchange=e=>{settings.defaultReminder=e.target.value;persist()};$('theme').onchange=e=>{settings.theme=e.target.value;persist();applySettings()};
+function backup(){return {app:'Spoor',version:2,exportedAt:new Date().toISOString(),items:data,settings}}
+$('exportBtn').onclick=()=>{let a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify(backup(),null,2)],{type:'application/json'}));a.href=u;a.download='spoor-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();URL.revokeObjectURL(u)};
 $('importBtn').onclick=()=>$('importFile').click();
-$('importFile').onchange=async ev=>{const f=ev.target.files[0];if(!f)return;try{const data=JSON.parse(await f.text());const incoming=Array.isArray(data)?data:data.entries;if(!Array.isArray(incoming))throw Error();if(confirm(`Importeer ${incoming.length} herinneringen? Bestaande herinneringen met hetzelfde ID worden bijgewerkt.`)){const map=new Map(entries.map(e=>[e.id,e]));incoming.forEach(e=>map.set(e.id||crypto.randomUUID(),e));entries=[...map.values()];save()}}catch{alert('Dit back-upbestand kon niet worden gelezen.')}ev.target.value=''};
+$('importFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let j=JSON.parse(await f.text()),incoming=Array.isArray(j)?j:(j.items||j.entries);if(!Array.isArray(incoming))throw Error();if(confirm(`${incoming.length} items importeren? Bestaande items met hetzelfde ID worden bijgewerkt.`)){let m=new Map(data.map(x=>[x.id,x]));incoming.forEach(x=>{let item={...x,type:x.type||'memory',details:x.details||x.text||''};m.set(item.id||crypto.randomUUID(),item)});data=[...m.values()];if(j.settings)settings={...settings,...j.settings};persist();applySettings()}}catch{alert('Dit back-upbestand kon niet worden gelezen.')}e.target.value=''};
+$('deleteAll').onclick=()=>{if(confirm('Weet je zeker dat je ALLE Spoor-gegevens op dit apparaat wilt verwijderen? Maak eerst een back-up als je ze wilt bewaren.')){data=[];localStorage.removeItem(OLD);persist()}};
 $('todayLabel').textContent=new Date().toLocaleDateString('nl-NL',{weekday:'long',day:'numeric',month:'long'}).toUpperCase();
-window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;$('installBtn').hidden=false});
-$('installBtn').onclick=async()=>{if(deferredInstall){deferredInstall.prompt();deferredInstall=null}else alert('Op iPhone: tik in Safari op Deel en kies Zet op beginscherm.')};
-if('serviceWorker'in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
-render();
+applySettings();render();

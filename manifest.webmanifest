@@ -1,13 +1,13 @@
 {
-  "name": "Spoor — jouw persoonlijke tijdlijn",
+  "name": "Spoor — jouw leven op één plek",
   "short_name": "Spoor",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f7f7f2",
-  "theme_color": "#172b25",
+  "background_color": "#f5f5f7",
+  "theme_color": "#f5f5f7",
   "lang": "nl",
-  "description": "Bewaar plekken, foto's en herinneringen.",
+  "description": "Afspraken, plannen en herinneringen op één plek.",
   "icons": [
     {
       "src": "icons/icon.svg",
